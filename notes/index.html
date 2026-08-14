@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>手记</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-bar">
+    <button class="icon-btn" id="backBtn" hidden>‹</button>
+    <div class="app-title" id="viewTitle">📝 手记</div>
+    <div class="header-right">
+      <span class="count-badge" id="countBadge" hidden></span>
+      <button class="icon-btn" id="actionBtn" hidden>✎</button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <p class="privacy-hint" id="homeHint" hidden>数据保存在本浏览器的本地存储中，无需服务器；清除浏览器数据或更换浏览器将永久丢失。</p>
+  <button class="footer-clear" id="clearAll" hidden>清除所有数据</button>
+
+  <button class="fab" id="fab" hidden>+</button>
+
+  <!-- 新建/编辑文件夹 -->
+  <div class="modal-overlay" id="folderModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="folderModalTitle">新建文件夹</span>
+        <button class="icon-btn" data-close="folderModal" aria-label="关闭">✕</button>
+      </div>
+      <input class="field" id="folderName" type="text" placeholder="文件夹名称，例如：灵感">
+      <div class="color-label">选择颜色</div>
+      <input type="color" id="folderColor">
+      <button class="btn danger" id="folderDelete" hidden style="margin-top:14px;">删除文件夹</button>
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn ghost" data-close="folderModal">取消</button>
+        <button class="btn primary" id="folderSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 更改标签 / 新建记录选标签 -->
+  <div class="modal-overlay" id="tagModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="tagModalTitle">更改标签</span>
+        <button class="icon-btn" data-close="tagModal" aria-label="关闭">✕</button>
+      </div>
+      <input class="field" id="tagNameInput" type="text" placeholder="标签名">
+      <div class="color-label">标签颜色</div>
+      <input type="color" id="tagColorInput">
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn ghost" data-close="tagModal">取消</button>
+        <button class="btn primary" id="tagSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 记录（查看即编辑） -->
+  <div class="record-overlay" id="recordOverlay">
+    <div class="rec-head">
+      <button class="icon-btn" id="recClose" aria-label="返回">‹</button>
+      <div class="rec-head-title">记录</div>
+      <div class="rec-head-actions">
+        <button class="icon-btn" id="recEditTag" aria-label="更改标签" title="更改标签">✎</button>
+        <button class="icon-btn danger" id="recDelete" aria-label="删除" title="删除">🗑</button>
+      </div>
+    </div>
+    <div class="rec-body">
+      <div class="rec-meta" id="recMeta">
+        <span class="tag" id="recTag"></span>
+        <span class="rec-date" id="recDate"></span>
+      </div>
+      <textarea class="field rec-edit" id="recContentEdit" placeholder="写点什么…"></textarea>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
