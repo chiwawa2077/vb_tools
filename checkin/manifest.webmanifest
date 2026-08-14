@@ -1,0 +1,19 @@
+{
+  "name": "每日打卡",
+  "short_name": "打卡",
+  "description": "简洁的每日打卡小工具",
+  "start_url": "checkin.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#6B8E23",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

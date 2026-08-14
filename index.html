@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#6B8E23">
+  <title>我的工具箱</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1f2329;
+      --sub: #8a9099;
+      --check: #6B8E23;
+      --line: #e7e9ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      margin: 0; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+    }
+    .hub-header { text-align: center; margin: 12px 0 28px; }
+    .hub-header h1 { font-size: 24px; margin: 0 0 6px; }
+    .hub-header p { color: var(--sub); font-size: 14px; margin: 0; }
+    .grid {
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      max-width: 720px; margin: 0 auto;
+    }
+    .card {
+      display: block; text-decoration: none; color: inherit;
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 16px; text-align: center; transition: transform .15s, box-shadow .15s;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+    .card.disabled { opacity: .55; cursor: default; }
+    .card.disabled:hover { transform: none; box-shadow: none; }
+    .card .ic {
+      width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 12px;
+      background: var(--check); display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .card .ic img { width: 36px; height: 36px; }
+    .card .ic .ph { color: #fff; font-size: 24px; font-weight: 700; }
+    .card h3 { font-size: 16px; margin: 0 0 4px; }
+    .card p { font-size: 12px; color: var(--sub); margin: 0; }
+    .card .tag {
+      display: inline-block; margin-top: 8px; font-size: 11px; color: var(--check);
+      border: 1px solid var(--check); border-radius: 6px; padding: 1px 7px;
+    }
+    footer { text-align: center; color: var(--sub); font-size: 12px; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="hub-header">
+    <h1>我的工具箱</h1>
+    <p>点击下面的工具开始使用</p>
+  </div>
+
+  <main class="grid">
+    <!-- 已有工具：每日打卡 -->
+    <a class="card" href="checkin/checkin.html">
+      <div class="ic"><img src="checkin/icon.png" alt=""></div>
+      <h3>每日打卡</h3>
+      <p>记录每天的习惯，支持补录与周/月/年统计</p>
+    </a>
+
+    <!-- 示例占位卡：复制下面整段 <a class="card">…</a> 即可新增一个工具 -->
+    <a class="card disabled">
+      <div class="ic"><span class="ph">+</span></div>
+      <h3>新工具</h3>
+      <p>把你的小工具放到同名文件夹，再来这里加一张卡片</p>
+      <span class="tag">即将推出</span>
+    </a>
+  </main>
+
+  <footer>数据保存在你的设备本地 · 由 GitHub Pages 托管</footer>
+</body>
+</html>

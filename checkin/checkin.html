@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>每日打卡</title>
+<meta name="theme-color" content="#6B8E23">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="每日打卡">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --line: #eceef1;
+    --text: #1f2329;
+    --sub: #8a9099;
+    --accent: #6B8E23;
+    --accent-soft: #eef4e3;
+    --check: #6B8E23;
+    --check-soft: #eef4e3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+    padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { font-size: 22px; font-weight: 600; }
+  header p { color: var(--sub); font-size: 13px; margin-top: 4px; }
+
+  .banner {
+    background: var(--accent-soft); border: 1px solid #cfe0a8; border-radius: 10px;
+    padding: 12px 14px; font-size: 13px; color: #5f7d2e; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .banner.local { background: #fff4e6; border-color: #ffd8a8; color: #b36600; }
+  .banner button { border: none; background: var(--accent); color: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  .banner .change { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+
+  .add-bar { display: flex; gap: 8px; margin-bottom: 18px; }
+  .add-bar input { flex: 1; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 16px; background: var(--card); outline: none; transition: border-color .15s; }
+  .add-bar input:focus { border-color: var(--accent); }
+  .add-bar button { padding: 0 18px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; cursor: pointer; transition: opacity .15s; }
+  .add-bar button:active { opacity: .8; }
+
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    background: var(--card); border-radius: 12px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  }
+  .item .info { flex: 1; min-width: 0; }
+  .item .name { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .ok { display: inline-block; font-size: 11px; color: var(--check); background: var(--check-soft); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+
+  .dots { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .dots-label { font-size: 11px; color: var(--sub); margin-right: 2px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--check); background: transparent; flex: 0 0 auto; }
+  .dot.filled { background: var(--check); }
+  .dot.today { box-shadow: 0 0 0 2px rgba(32,137,77,.18); }
+
+  .item .count-btn {
+    width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto;
+    border: 2px solid var(--check); background: transparent; color: var(--check);
+    font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .15s; padding: 0; line-height: 1; text-align: center;
+  }
+  .item .count-btn:active { transform: scale(.94); }
+  .item .count-btn.done { background: var(--check); color: #fff; cursor: default; }
+  .item .del { border: none; background: transparent; color: var(--sub); font-size: 18px; cursor: pointer; padding: 4px; line-height: 1; }
+  .item .del:hover { color: #d03050; }
+  .detail-btn { border: 1px solid var(--line); background: var(--card); color: var(--sub); border-radius: 9px; padding: 8px 12px; font-size: 14px; cursor: pointer; white-space: nowrap; transition: all .15s; }
+  .detail-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .empty { text-align: center; color: var(--sub); padding: 50px 0; font-size: 14px; }
+  footer { text-align: center; color: var(--sub); font-size: 12px; margin-top: 30px; }
+  .path { color: var(--text); font-weight: 500; }
+  .tools { margin-left: 8px; }
+  .tools .tlink { color: var(--accent); font-size: 12px; cursor: pointer; margin: 0 4px; }
+  .tools .tlink:active { opacity: .6; }
+
+  /* 弹窗 */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal.show { display: flex; }
+  .modal-box { background: #fff; border-radius: 14px; padding: 22px 20px; width: 300px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+  .modal-box p.title { font-size: 15px; margin-bottom: 14px; }
+  .modal-box input { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 16px; outline: none; }
+  .modal-status { color: #d03050; font-size: 12px; min-height: 16px; margin-top: 8px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-actions button { flex: 1; padding: 9px 0; border-radius: 9px; font-size: 14px; cursor: pointer; border: none; }
+  .modal-cancel { background: #f0f1f3; color: var(--text); }
+  .modal-ok { background: #d03050; color: #fff; }
+  .modal-ok.accent { background: var(--accent); color: #fff; }
+
+  /* 详情弹窗 */
+  .detail-box { width: 470px; max-width: 94vw; max-height: 86vh; overflow: auto; text-align: left; padding: 0; }
+  #detailModal { z-index: 50; }
+  #inputModal, #modal, #backfillModal { z-index: 60; }
+  .detail-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
+  .detail-head .dname { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail-head .x { border: none; background: transparent; font-size: 22px; color: var(--sub); cursor: pointer; line-height: 1; padding: 0 4px; }
+  .detail-head .x:hover { color: var(--text); }
+  #detailBody { padding: 16px 18px 22px; }
+  .detail-actions { display: flex; gap: 10px; margin-bottom: 16px; }
+  .detail-actions button { flex: 1; padding: 9px 0; border: 1px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 9px; font-size: 14px; cursor: pointer; }
+
+  .overview { display: flex; gap: 10px; }
+  .ov { flex: 1; background: var(--bg); border-radius: 10px; padding: 12px 8px; text-align: center; }
+  .ov-num { display: block; font-size: 21px; font-weight: 700; color: var(--check); }
+  .ov-label { display: block; font-size: 12px; color: var(--sub); margin-top: 3px; }
+
+  .section { margin-top: 18px; }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+
+  .week { display: flex; gap: 6px; }
+  .wbox { flex: 1; aspect-ratio: 1; border-radius: 8px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .wbox.filled { background: var(--check); color: #fff; }
+  .wbox.today { box-shadow: inset 0 0 0 2px rgba(32,137,77,.55); }
+  .wbox .dnum { font-size: 15px; font-weight: 600; }
+  .wbox .wd { font-size: 10px; opacity: .85; }
+
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal .wd { font-size: 11px; color: var(--sub); text-align: center; padding-bottom: 2px; }
+  .cal .cell { min-height: 30px; padding: 4px 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 12px; background: var(--bg); }
+  .cal .cell.empty { background: transparent; }
+  .cal .cell.filled { background: var(--check); color: #fff; font-weight: 600; }
+  .cal .cell.today { box-shadow: inset 0 0 0 2px var(--check); }
+
+  .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+  .mini .mname { font-size: 12px; font-weight: 600; text-align: center; margin-bottom: 5px; }
+  .mini-cal { gap: 2px; }
+  .mini-cal .wd { font-size: 9px; }
+  .mini-cal .cell { font-size: 9px; min-height: 15px; padding: 1px 0; border-radius: 3px; }
+  .mini-cal .cell.today { box-shadow: inset 0 0 0 1.5px var(--check); }
+
+  /* 补录多选月历 */
+  .backfill-box { width: 320px; max-width: 92vw; }
+  .bf-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
+  .bf-nav button { border: 1px solid var(--line); background: var(--card); border-radius: 8px; width: 34px; height: 30px; font-size: 18px; cursor: pointer; color: var(--text); }
+  .bf-monthlabel { font-size: 14px; font-weight: 600; }
+  .bf-cal { gap: 6px; margin-bottom: 6px; }
+  .bf-day { cursor: pointer; min-height: 34px; }
+  .bf-day.sel { box-shadow: inset 0 0 0 2.5px var(--accent); font-weight: 700; color: var(--check); }
+  .bf-status { font-size: 12px; color: var(--sub); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>每日打卡</h1>
+    <p id="today"></p>
+  </header>
+
+  <div class="banner" id="banner" style="display:none">
+    <span id="bannerText"></span>
+    <button id="pickBtn">选择存储文件夹</button>
+    <button id="changeBtn" class="change" style="display:none">更改位置</button>
+  </div>
+
+  <div class="add-bar">
+    <input id="newName" type="text" placeholder="输入要打卡的事件，如：喝水、读书…" maxlength="20">
+    <button id="addBtn">添加</button>
+  </div>
+
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" style="display:none">还没有打卡事件，先在上面添加一个吧 ✨</div>
+
+  <footer>数据保存在 <span class="path" id="pathText">本机</span>
+    <span class="tools">
+      <span class="tlink" id="exportBtn">导出备份</span>
+      <span class="tlink" id="importBtn">导入备份</span>
+    </span>
+  </footer>
+  <input type="file" id="importFile" accept="application/json" style="display:none">
+</div>
+
+<!-- 确认弹窗（删除） -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <p class="title" id="modalText">确定删除这个打卡事件？</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="modalCancel">取消</button>
+      <button class="modal-ok" id="modalOk">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 输入弹窗（编辑 / 补录） -->
+<div class="modal" id="inputModal">
+  <div class="modal-box">
+    <p class="title" id="inputTitle">标题</p>
+    <input id="inputField" type="text">
+    <div class="modal-status" id="inputStatus"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="inputCancel">取消</button>
+      <button class="modal-ok accent" id="inputOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 补录多选弹窗 -->
+<div class="modal" id="backfillModal">
+  <div class="modal-box backfill-box">
+    <p class="title">补录打卡（可多选）</p>
+    <div class="bf-nav">
+      <button class="bf-prev" id="bfPrev">‹</button>
+      <span class="bf-monthlabel" id="bfMonthLabel"></span>
+      <button class="bf-next" id="bfNext">›</button>
+    </div>
+    <div class="cal bf-cal" id="bfCal"></div>
+    <div class="bf-status" id="bfStatus">已选 0 天</div>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="bfCancel">取消</button>
+      <button class="modal-ok accent" id="bfOk">确定补录</button>
+    </div>
+  </div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal" id="detailModal">
+  <div class="modal-box detail-box">
+    <div class="detail-head">
+      <span class="dname" id="detailName"></span>
+      <button class="x" id="detailClose" title="关闭">×</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<script>
+  const FILE_NAME = 'checkin.json';
+  const $list = document.getElementById('list');
+  const $empty = document.getElementById('empty');
+  const $input = document.getElementById('newName');
+  const $banner = document.getElementById('banner');
+  const $bannerText = document.getElementById('bannerText');
+  const $pickBtn = document.getElementById('pickBtn');
+  const $changeBtn = document.getElementById('changeBtn');
+  const $pathText = document.getElementById('pathText');
+  const $exportBtn = document.getElementById('exportBtn');
+  const $importBtn = document.getElementById('importBtn');
+  const $importFile = document.getElementById('importFile');
+
+  const $modal = document.getElementById('modal');
+  const $modalText = document.getElementById('modalText');
+  const $modalCancel = document.getElementById('modalCancel');
+  const $modalOk = document.getElementById('modalOk');
+
+  const $inputModal = document.getElementById('inputModal');
+  const $inputTitle = document.getElementById('inputTitle');
+  const $inputField = document.getElementById('inputField');
+  const $inputStatus = document.getElementById('inputStatus');
+  const $inputCancel = document.getElementById('inputCancel');
+  const $inputOk = document.getElementById('inputOk');
+
+  const $backfillModal = document.getElementById('backfillModal');
+  const $bfCal = document.getElementById('bfCal');
+  const $bfMonthLabel = document.getElementById('bfMonthLabel');
+  const $bfStatus = document.getElementById('bfStatus');
+  const $bfPrev = document.getElementById('bfPrev');
+  const $bfNext = document.getElementById('bfNext');
+  const $bfCancel = document.getElementById('bfCancel');
+  const $bfOk = document.getElementById('bfOk');
+
+  const $detailModal = document.getElementById('detailModal');
+  const $detailName = document.getElementById('detailName');
+  const $detailBody = document.getElementById('detailBody');
+  const $detailClose = document.getElementById('detailClose');
+
+  const fsSupported = 'showDirectoryPicker' in window;
+  let dirHandle = null;
+  let modalCallback = null;
+  let inputCallback = null;
+  let currentDetailId = null;
+  let mode = 'local'; // 'file' | 'server' | 'local'
+
+  function dateStr(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function todayStr() { return dateStr(new Date()); }
+  function dateNDaysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return dateStr(d); }
+  function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+
+  // ---------- 文件存储（优先） ----------
+  async function loadHandle() {
+    if (!fsSupported) return null;
+    const stored = await idbGet('dirHandle');
+    if (!stored) return null;
+    try {
+      const ok = await stored.queryPermission({ mode: 'readwrite' });
+      if (ok === 'granted') { dirHandle = stored; return stored; }
+    } catch (e) {}
+    return null;
+  }
+  async function pickDir() {
+    try {
+      dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      await idbSet('dirHandle', dirHandle);
+      cache = null;
+      hideBanner();
+      render();
+    } catch (e) {}
+  }
+  async function fileRead() {
+    if (!dirHandle) return null;
+    try {
+      const fileHandle = await dirHandle.getFileHandle(FILE_NAME);
+      const file = await fileHandle.getFile();
+      return JSON.parse(await file.text());
+    } catch (e) { return []; }
+  }
+  async function fileWrite(data) {
+    if (!dirHandle) return false;
+    const fileHandle = await dirHandle.getFileHandle(FILE_NAME, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(JSON.stringify(data, null, 2));
+    await writable.close();
+    return true;
+  }
+  function lsRead() { try { return JSON.parse(localStorage.getItem('daily_checkin_v1')) || []; } catch (e) { return []; } }
+  function lsWrite(data) { localStorage.setItem('daily_checkin_v1', JSON.stringify(data)); }
+  async function apiGet() { const r = await fetch('/api/data'); if (!r.ok) throw new Error('api'); return await r.json(); }
+  async function apiSet(data) { await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
+  let cache = null;
+  async function ensureData() {
+    if (cache === null) {
+      let raw;
+      if (mode === 'server') raw = await apiGet();
+      else if (mode === 'file') raw = await fileRead();
+      else raw = lsRead();
+      cache = (raw || []).map(normalize);
+    }
+    return cache;
+  }
+  async function persist() {
+    if (mode === 'server') await apiSet(cache);
+    else if (mode === 'file') await fileWrite(cache);
+    else lsWrite(cache);
+  }
+  function normalize(item) {
+    if (!item) return item;
+    if (!Array.isArray(item.dates)) item.dates = item.lastDate ? [item.lastDate] : [];
+    return item;
+  }
+
+  // ---------- IndexedDB ----------
+  function idbOpen() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('checkin_fs');
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbSet(k, v) {
+    const db = await idbOpen();
+    return new Promise((res) => { const tx = db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,'dirHandle'); tx.oncomplete = () => res(); });
+  }
+  async function idbGet(k) {
+    const db = await idbOpen();
+    return new Promise((res) => { const tx = db.transaction('kv','readonly'); const req = tx.objectStore('kv').get(k); req.onsuccess = () => res(req.result); });
+  }
+
+  // ---------- 统计 ----------
+  function stats(dates) {
+    const sorted = [...dates].sort();
+    const total = sorted.length;
+    const uniqueDays = new Set(sorted).size;
+    let avg = '—';
+    if (sorted.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < sorted.length; i++) {
+        const diff = Math.round((parseDate(sorted[i]) - parseDate(sorted[i-1])) / 86400000);
+        sum += diff;
+      }
+      avg = (sum / (sorted.length - 1)).toFixed(1);
+    }
+    return { total, uniqueDays, avg };
+  }
+
+  // ---------- 日历构建 ----------
+  function buildMonth(year, month, dateSet) {
+    const wd = ['一','二','三','四','五','六','日'];
+    let html = '';
+    for (const w of wd) html += `<div class="wd">${w}</div>`;
+    const first = new Date(year, month, 1);
+    const startDow = (first.getDay() + 6) % 7;
+    const days = new Date(year, month + 1, 0).getDate();
+    const today = todayStr();
+    for (let i = 0; i < startDow; i++) html += `<div class="cell empty"></div>`;
+    for (let d = 1; d <= days; d++) {
+      const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const filled = dateSet.has(ds);
+      const isToday = ds === today;
+      html += `<div class="cell ${filled ? 'filled' : ''} ${isToday ? 'today' : ''}">${d}</div>`;
+    }
+    return html;
+  }
+  function buildWeek(dateSet) {
+    const wd = ['一','二','三','四','五','六','日'];
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7;
+    const monday = new Date(now); monday.setDate(now.getDate() - dow);
+    const today = todayStr();
+    let html = '';
+    for (let k = 0; k < 7; k++) {
+      const day = new Date(monday); day.setDate(monday.getDate() + k);
+      const ds = dateStr(day);
+      const filled = dateSet.has(ds);
+      const isToday = ds === today;
+      html += `<div class="wbox ${filled ? 'filled' : ''} ${isToday ? 'today' : ''}"><span class="dnum">${day.getDate()}</span><span class="wd">${wd[k]}</span></div>`;
+    }
+    return html;
+  }
+  function buildYear(dateSet) {
+    const year = new Date().getFullYear();
+    let html = '<div class="year-grid">';
+    for (let m = 0; m < 12; m++) {
+      html += `<div class="mini"><div class="mname">${m+1}月</div><div class="cal mini-cal">${buildMonth(year, m, dateSet)}</div></div>`;
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // ---------- 渲染列表 ----------
+  async function render() {
+    const data = await ensureData();
+    const today = todayStr();
+    $list.innerHTML = '';
+    $empty.style.display = data.length ? 'none' : 'block';
+    if (mode === 'server') $pathText.textContent = 'E:\\WorkBuddy_vc\\' + FILE_NAME + '（电脑共享）';
+    else if (dirHandle) $pathText.textContent = 'E:\\WorkBuddy_vc\\' + FILE_NAME;
+    else if (mode === 'local') $pathText.textContent = '手机 / 本机浏览器本地存储';
+    else $pathText.textContent = '浏览器缓存';
+
+    data.forEach(item => {
+      const dateSet = new Set(item.dates || []);
+      const doneToday = dateSet.has(today);
+
+      let dotsHtml = '';
+      for (let k = 0; k < 10; k++) {
+        const offset = 9 - k;
+        const ds = dateNDaysAgo(offset);
+        const filled = dateSet.has(ds);
+        const isToday = offset === 0;
+        dotsHtml += `<span class="dot ${filled ? 'filled' : ''} ${isToday ? 'today' : ''}" title="${ds}${filled ? ' 已打卡' : ' 未打卡'}"></span>`;
+      }
+
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `
+        <div class="info">
+          <div class="name">${escapeHtml(item.name)}${doneToday ? '<span class="ok">今天已打卡</span>' : ''}</div>
+          <div class="dots"><span class="dots-label">近10天</span>${dotsHtml}</div>
+        </div>
+        <button class="count-btn ${doneToday ? 'done' : ''}" title="${doneToday ? '双击撤销今天打卡' : '点击打卡'}">${(item.dates || []).length}</button>
+        <button class="detail-btn">详情</button>
+        <button class="del" title="删除">×</button>
+      `;
+
+      const countBtn = div.querySelector('.count-btn');
+      const delBtn = div.querySelector('.del');
+      const detailBtn = div.querySelector('.detail-btn');
+      if (doneToday) countBtn.addEventListener('dblclick', () => undoToday(item.id));
+      else countBtn.addEventListener('click', () => doCheckin(item.id));
+      delBtn.addEventListener('click', () => openConfirm('确定删除「' + item.name + '」这个打卡事件？', () => removeItem(item.id)));
+      detailBtn.addEventListener('click', () => openDetail(item.id));
+
+      $list.appendChild(div);
+    });
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  // ---------- 详情弹窗 ----------
+  async function openDetail(id) {
+    await ensureData();
+    const item = cache.find(x => x.id === id);
+    if (!item) return;
+    currentDetailId = id;
+    $detailName.textContent = item.name;
+    buildDetailBody(item);
+    $detailModal.classList.add('show');
+  }
+  function refreshDetail() {
+    if (currentDetailId === null) return;
+    const item = (cache || []).find(x => x.id === currentDetailId);
+    if (!item) { closeDetail(); return; }
+    $detailName.textContent = item.name;
+    buildDetailBody(item);
+  }
+  function buildDetailBody(item) {
+    const dateSet = new Set(item.dates || []);
+    const s = stats(item.dates || []);
+    $detailBody.innerHTML = `
+      <div class="detail-actions">
+        <button id="dEdit">编辑</button>
+        <button id="dBack">补录</button>
+      </div>
+      <div class="overview">
+        <div class="ov"><span class="ov-num">${s.total}</span><span class="ov-label">总次数</span></div>
+        <div class="ov"><span class="ov-num">${s.uniqueDays}</span><span class="ov-label">总天数</span></div>
+        <div class="ov"><span class="ov-num">${s.avg}</span><span class="ov-label">平均间隔(天)</span></div>
+      </div>
+      <div class="section"><div class="section-title">本周（周一至周日）</div><div class="week">${buildWeek(dateSet)}</div></div>
+      <div class="section"><div class="section-title">本月</div><div class="cal">${buildMonth(new Date().getFullYear(), new Date().getMonth(), dateSet)}</div></div>
+      <div class="section"><div class="section-title">本年</div>${buildYear(dateSet)}</div>
+    `;
+    document.getElementById('dEdit').addEventListener('click', () => {
+      openInput('编辑事件名称', 'text', item.name, async (val) => {
+        if (!val) { $inputStatus.textContent = '名称不能为空'; return false; }
+        await editName(item.id, val);
+        return true;
+      });
+    });
+    document.getElementById('dBack').addEventListener('click', () => {
+      openBackfill(item.id);
+    });
+  }
+  function closeDetail() { $detailModal.classList.remove('show'); currentDetailId = null; }
+  $detailClose.addEventListener('click', closeDetail);
+  $detailModal.addEventListener('click', e => { if (e.target === $detailModal) closeDetail(); });
+
+  // ---------- 数据操作 ----------
+  async function mutate(fn) {
+    const data = await ensureData();
+    fn(data);
+    await persist();
+    render();
+    if (currentDetailId !== null) refreshDetail();
+  }
+  async function addItem() {
+    const name = $input.value.trim();
+    if (!name) return;
+    await mutate(d => d.push({ id: Date.now(), name, dates: [] }));
+    $input.value = '';
+  }
+  async function doCheckin(id) {
+    const today = todayStr();
+    await mutate(d => {
+      const item = d.find(x => x.id === id);
+      if (!item) return;
+      item.dates = item.dates || [];
+      if (!item.dates.includes(today)) item.dates.push(today);
+    });
+  }
+  async function undoToday(id) {
+    const today = todayStr();
+    await mutate(d => {
+      const item = d.find(x => x.id === id);
+      if (!item) return;
+      item.dates = (item.dates || []).filter(dt => dt !== today);
+    });
+  }
+  async function removeItem(id) {
+    await mutate(d => { const i = d.findIndex(x => x.id === id); if (i >= 0) d.splice(i, 1); });
+  }
+  async function editName(id, newName) {
+    await mutate(d => { const item = d.find(x => x.id === id); if (item) item.name = newName; });
+  }
+  async function backfill(id, date) {
+    await mutate(d => {
+      const item = d.find(x => x.id === id);
+      if (!item) return;
+      item.dates = item.dates || [];
+      if (!item.dates.includes(date)) item.dates.push(date);
+    });
+  }
+
+  // ---------- 确认弹窗 ----------
+  function openConfirm(text, onOk) { $modalText.textContent = text; modalCallback = onOk; $modal.classList.add('show'); }
+  function closeConfirm() { $modal.classList.remove('show'); modalCallback = null; }
+  $modalCancel.addEventListener('click', closeConfirm);
+  $modalOk.addEventListener('click', () => { const cb = modalCallback; closeConfirm(); if (cb) cb(); });
+  $modal.addEventListener('click', e => { if (e.target === $modal) closeConfirm(); });
+
+  // ---------- 输入弹窗 ----------
+  function openInput(title, type, defaultValue, onOk) {
+    $inputTitle.textContent = title;
+    $inputField.type = type;
+    $inputField.value = defaultValue || '';
+    $inputStatus.textContent = '';
+    inputCallback = onOk;
+    $inputModal.classList.add('show');
+    setTimeout(() => $inputField.focus(), 50);
+  }
+  function closeInput() { $inputModal.classList.remove('show'); inputCallback = null; }
+  $inputCancel.addEventListener('click', closeInput);
+  $inputOk.addEventListener('click', () => {
+    const val = $inputField.value.trim();
+    const cb = inputCallback;
+    if (cb) { const r = cb(val); Promise.resolve(r).then(ok => { if (ok === true) closeInput(); }); }
+  });
+  $inputModal.addEventListener('click', e => { if (e.target === $inputModal) closeInput(); });
+
+  // ---------- 补录多选 ----------
+  let bfYear = 0, bfMonth = 0, bfSelected = null, bfItemId = null;
+  function openBackfill(id) {
+    const item = (cache || []).find(x => x.id === id);
+    if (!item) return;
+    bfItemId = id;
+    const now = new Date();
+    bfYear = now.getFullYear(); bfMonth = now.getMonth();
+    bfSelected = new Set();
+    renderBackfill(item);
+    $backfillModal.classList.add('show');
+  }
+  function closeBackfill() { $backfillModal.classList.remove('show'); bfSelected = null; bfItemId = null; }
+  function renderBackfill(item) {
+    const dateSet = new Set(item.dates || []);
+    const wd = ['一','二','三','四','五','六','日'];
+    let html = '';
+    for (const w of wd) html += `<div class="wd">${w}</div>`;
+    const first = new Date(bfYear, bfMonth, 1);
+    const startDow = (first.getDay() + 6) % 7;
+    const days = new Date(bfYear, bfMonth + 1, 0).getDate();
+    const today = todayStr();
+    for (let i = 0; i < startDow; i++) html += `<div class="cell empty"></div>`;
+    for (let d = 1; d <= days; d++) {
+      const ds = `${bfYear}-${String(bfMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const filled = dateSet.has(ds);
+      const isToday = ds === today;
+      const sel = bfSelected.has(ds);
+      html += `<div class="cell bf-day ${filled ? 'filled' : ''} ${isToday ? 'today' : ''} ${sel ? 'sel' : ''}" data-ds="${ds}">${d}</div>`;
+    }
+    $bfMonthLabel.textContent = `${bfYear}年${bfMonth+1}月`;
+    $bfCal.innerHTML = html;
+    $bfCal.querySelectorAll('.bf-day').forEach(el => {
+      el.addEventListener('click', () => {
+        const ds = el.dataset.ds;
+        if (bfSelected.has(ds)) bfSelected.delete(ds); else bfSelected.add(ds);
+        el.classList.toggle('sel');
+        $bfStatus.textContent = '已选 ' + bfSelected.size + ' 天';
+      });
+    });
+    $bfStatus.textContent = '已选 ' + bfSelected.size + ' 天';
+  }
+  $bfPrev.addEventListener('click', () => { const item = (cache || []).find(x => x.id === bfItemId); if (!item) return; bfMonth--; if (bfMonth < 0) { bfMonth = 11; bfYear--; } renderBackfill(item); });
+  $bfNext.addEventListener('click', () => { const item = (cache || []).find(x => x.id === bfItemId); if (!item) return; bfMonth++; if (bfMonth > 11) { bfMonth = 0; bfYear++; } renderBackfill(item); });
+  $bfCancel.addEventListener('click', closeBackfill);
+  $backfillModal.addEventListener('click', e => { if (e.target === $backfillModal) closeBackfill(); });
+  $bfOk.addEventListener('click', async () => {
+    const item = (cache || []).find(x => x.id === bfItemId);
+    if (!item) { closeBackfill(); return; }
+    const existing = new Set(item.dates || []);
+    let added = 0;
+    bfSelected.forEach(ds => { if (!existing.has(ds)) { item.dates.push(ds); added++; } });
+    if (added > 0) { await persist(); render(); if (currentDetailId !== null) refreshDetail(); }
+    closeBackfill();
+  });
+
+  // ---------- Banner ----------
+  function showBanner() {
+    $banner.style.display = 'flex';
+    if (fsSupported) {
+      $bannerText.textContent = '请选择存储文件夹（建议选 E:\\WorkBuddy_vc），数据将保存为 checkin.json 文件。';
+      $pickBtn.style.display = 'inline-block'; $changeBtn.style.display = 'none';
+    } else {
+      $banner.className = 'banner local';
+      $bannerText.textContent = '当前浏览器不支持文件存储，数据暂存浏览器缓存。请使用 Chrome / Edge 浏览器以存为文件。';
+      $pickBtn.style.display = 'none'; $changeBtn.style.display = 'none';
+    }
+  }
+  function hideBanner() { $banner.style.display = 'none'; }
+
+  // ---------- 初始化 ----------
+  document.getElementById('addBtn').addEventListener('click', addItem);
+  $input.addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+  $pickBtn.addEventListener('click', pickDir);
+  $changeBtn.addEventListener('click', pickDir);
+  document.getElementById('today').textContent = '今天是 ' + todayStr();
+
+  // ---------- 导出 / 导入 ----------
+  $exportBtn.addEventListener('click', () => {
+    ensureData().then(data => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'checkin-backup-' + todayStr() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+  });
+  $importBtn.addEventListener('click', () => $importFile.click());
+  $importFile.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!Array.isArray(data)) throw new Error('bad');
+        cache = data.map(normalize);
+        await persist();
+        render();
+        alert('导入成功，共 ' + data.length + ' 条记录');
+      } catch (err) { alert('导入失败：文件格式不正确'); }
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  // ---------- 初始化 ----------
+  (async () => {
+    const isHttp = location.protocol.startsWith('http');
+    const isMobile = /iPhone|iPad|iPod|Android|Mobile|Windows Phone/i.test(navigator.userAgent);
+
+    if (isMobile) {
+      // 手机：数据存本机浏览器；首次若本机为空且连着家里电脑，则自动搬一次
+      mode = 'local';
+      const local = lsRead();
+      if (local.length === 0 && isHttp) {
+        try {
+          const r = await fetch('/api/data');
+          if (r.ok) {
+            const sd = await r.json();
+            if (Array.isArray(sd) && sd.length) { cache = sd.map(normalize); await persist(); }
+          }
+        } catch (e) {}
+      }
+    } else if (isHttp) {
+      // 服务器环境（含公网托管）：不支持本地文件选择，直接走服务器共享或本机存储
+      try { const r = await fetch('/api/data'); if (r.ok) { cache = (await r.json()).map(normalize); mode = 'server'; } } catch (e) {}
+      if (mode !== 'server') mode = 'local';
+    } else {
+      if (fsSupported) { const h = await loadHandle(); if (h) mode = 'file'; else showBanner(); }
+      else { mode = 'local'; }
+    }
+
+    document.getElementById('today').textContent = '今天是 ' + todayStr();
+    render();
+
+    // 注册 Service Worker（仅安全上下文 https/localhost 生效，使手机可离线打开）
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  })();
+</script>
+</body>
+</html>
