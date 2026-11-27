@@ -101,11 +101,14 @@
   /* 详情弹窗 */
   .detail-box { width: 470px; max-width: 94vw; max-height: 86vh; overflow: auto; text-align: left; padding: 0; }
   #detailModal { z-index: 50; }
-  #inputModal, #modal, #backfillModal { z-index: 60; }
+  #inputModal, #modal, #backfillModal, #uncancelModal { z-index: 60; }
   .detail-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
   .detail-head .dname { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .detail-head .x { border: none; background: transparent; font-size: 22px; color: var(--sub); cursor: pointer; line-height: 1; padding: 0 4px; }
   .detail-head .x:hover { color: var(--text); }
+  .detail-head .dname-wrap { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .detail-head .pen { border: none; background: transparent; color: var(--accent); font-size: 15px; cursor: pointer; padding: 2px 5px; flex: 0 0 auto; line-height: 1; }
+  .detail-head .pen:hover { color: var(--check); }
   #detailBody { padding: 16px 18px 22px; }
   .detail-actions { display: flex; gap: 10px; margin-bottom: 16px; }
   .detail-actions button { flex: 1; padding: 9px 0; border: 1px solid var(--accent); background: var(--card); color: var(--accent); border-radius: 9px; font-size: 14px; cursor: pointer; }
@@ -148,6 +151,8 @@
   .bf-day { cursor: pointer; min-height: 34px; }
   .bf-day.sel { box-shadow: inset 0 0 0 2.5px var(--accent); font-weight: 700; color: var(--check); }
   .bf-status { font-size: 12px; color: var(--sub); margin-top: 10px; }
+  .bf-day.na { opacity: .35; cursor: default; }
+  .cal .bf-day.sel-del { background: #d03050; color: #fff; font-weight: 700; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -222,11 +227,32 @@
   </div>
 </div>
 
+<!-- 取消打卡多选弹窗 -->
+<div class="modal" id="uncancelModal">
+  <div class="modal-box backfill-box">
+    <p class="title">取消打卡（可多选）</p>
+    <div class="bf-nav">
+      <button class="bf-prev" id="ucPrev">‹</button>
+      <span class="bf-monthlabel" id="ucMonthLabel"></span>
+      <button class="bf-next" id="ucNext">›</button>
+    </div>
+    <div class="cal bf-cal" id="ucCal"></div>
+    <div class="bf-status" id="ucStatus">已选 0 天</div>
+    <div class="modal-actions">
+      <button class="modal-cancel" id="ucCancel">取消</button>
+      <button class="modal-ok accent" id="ucOk">确定取消</button>
+    </div>
+  </div>
+</div>
+
 <!-- 详情弹窗 -->
 <div class="modal" id="detailModal">
   <div class="modal-box detail-box">
     <div class="detail-head">
-      <span class="dname" id="detailName"></span>
+      <div class="dname-wrap">
+        <span class="dname" id="detailName"></span>
+        <button class="pen" id="detailPen" title="编辑名称">✎</button>
+      </div>
       <button class="x" id="detailClose" title="关闭">×</button>
     </div>
     <div id="detailBody"></div>
@@ -268,8 +294,18 @@
   const $bfCancel = document.getElementById('bfCancel');
   const $bfOk = document.getElementById('bfOk');
 
+  const $uncancelModal = document.getElementById('uncancelModal');
+  const $ucCal = document.getElementById('ucCal');
+  const $ucMonthLabel = document.getElementById('ucMonthLabel');
+  const $ucStatus = document.getElementById('ucStatus');
+  const $ucPrev = document.getElementById('ucPrev');
+  const $ucNext = document.getElementById('ucNext');
+  const $ucCancel = document.getElementById('ucCancel');
+  const $ucOk = document.getElementById('ucOk');
+
   const $detailModal = document.getElementById('detailModal');
   const $detailName = document.getElementById('detailName');
+  const $detailPen = document.getElementById('detailPen');
   const $detailBody = document.getElementById('detailBody');
   const $detailClose = document.getElementById('detailClose');
 
@@ -498,7 +534,7 @@
     const s = stats(item.dates || []);
     $detailBody.innerHTML = `
       <div class="detail-actions">
-        <button id="dEdit">编辑</button>
+        <button id="dCancel">取消打卡</button>
         <button id="dBack">补录</button>
       </div>
       <div class="overview">
@@ -510,12 +546,8 @@
       <div class="section"><div class="section-title">本月</div><div class="cal">${buildMonth(new Date().getFullYear(), new Date().getMonth(), dateSet)}</div></div>
       <div class="section"><div class="section-title">本年</div>${buildYear(dateSet)}</div>
     `;
-    document.getElementById('dEdit').addEventListener('click', () => {
-      openInput('编辑事件名称', 'text', item.name, async (val) => {
-        if (!val) { $inputStatus.textContent = '名称不能为空'; return false; }
-        await editName(item.id, val);
-        return true;
-      });
+    document.getElementById('dCancel').addEventListener('click', () => {
+      openUncancel(item.id);
     });
     document.getElementById('dBack').addEventListener('click', () => {
       openBackfill(item.id);
@@ -524,6 +556,15 @@
   function closeDetail() { $detailModal.classList.remove('show'); currentDetailId = null; }
   $detailClose.addEventListener('click', closeDetail);
   $detailModal.addEventListener('click', e => { if (e.target === $detailModal) closeDetail(); });
+  $detailPen.addEventListener('click', () => {
+    if (currentDetailId === null) return;
+    const item = (cache || []).find(x => x.id === currentDetailId);
+    openInput('编辑事件名称', 'text', item ? item.name : '', async (val) => {
+      if (!val) { $inputStatus.textContent = '名称不能为空'; return false; }
+      await editName(currentDetailId, val);
+      return true;
+    });
+  });
 
   // ---------- 数据操作 ----------
   async function mutate(fn) {
@@ -651,6 +692,65 @@
     bfSelected.forEach(ds => { if (!existing.has(ds)) { item.dates.push(ds); added++; } });
     if (added > 0) { await persist(); render(); if (currentDetailId !== null) refreshDetail(); }
     closeBackfill();
+  });
+
+  // ---------- 取消打卡多选 ----------
+  let ucYear = 0, ucMonth = 0, ucSelected = null, ucItemId = null;
+  function openUncancel(id) {
+    const item = (cache || []).find(x => x.id === id);
+    if (!item) return;
+    ucItemId = id;
+    const now = new Date();
+    ucYear = now.getFullYear(); ucMonth = now.getMonth();
+    ucSelected = new Set();
+    renderUncancel(item);
+    $uncancelModal.classList.add('show');
+  }
+  function closeUncancel() { $uncancelModal.classList.remove('show'); ucSelected = null; ucItemId = null; }
+  function renderUncancel(item) {
+    const dateSet = new Set(item.dates || []);
+    const wd = ['一','二','三','四','五','六','日'];
+    let html = '';
+    for (const w of wd) html += `<div class="wd">${w}</div>`;
+    const first = new Date(ucYear, ucMonth, 1);
+    const startDow = (first.getDay() + 6) % 7;
+    const days = new Date(ucYear, ucMonth + 1, 0).getDate();
+    const today = todayStr();
+    for (let i = 0; i < startDow; i++) html += `<div class="cell empty"></div>`;
+    for (let d = 1; d <= days; d++) {
+      const ds = `${ucYear}-${String(ucMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const filled = dateSet.has(ds);
+      const isToday = ds === today;
+      const sel = ucSelected.has(ds);
+      html += `<div class="cell bf-day uc-day ${filled ? 'filled' : 'na'} ${isToday ? 'today' : ''} ${sel ? 'sel-del' : ''}" data-ds="${ds}">${d}</div>`;
+    }
+    $ucMonthLabel.textContent = `${ucYear}年${ucMonth+1}月`;
+    $ucCal.innerHTML = html;
+    $ucCal.querySelectorAll('.uc-day').forEach(el => {
+      if (!el.classList.contains('filled')) return; // 未打卡的日期不可点
+      el.addEventListener('click', () => {
+        const ds = el.dataset.ds;
+        if (ucSelected.has(ds)) ucSelected.delete(ds); else ucSelected.add(ds);
+        el.classList.toggle('sel-del');
+        $ucStatus.textContent = '已选 ' + ucSelected.size + ' 天';
+      });
+    });
+    $ucStatus.textContent = '已选 ' + ucSelected.size + ' 天';
+  }
+  $ucPrev.addEventListener('click', () => { const item = (cache || []).find(x => x.id === ucItemId); if (!item) return; ucMonth--; if (ucMonth < 0) { ucMonth = 11; ucYear--; } renderUncancel(item); });
+  $ucNext.addEventListener('click', () => { const item = (cache || []).find(x => x.id === ucItemId); if (!item) return; ucMonth++; if (ucMonth > 11) { ucMonth = 0; ucYear++; } renderUncancel(item); });
+  $ucCancel.addEventListener('click', closeUncancel);
+  $uncancelModal.addEventListener('click', e => { if (e.target === $uncancelModal) closeUncancel(); });
+  $ucOk.addEventListener('click', async () => {
+    const id = ucItemId;
+    if (!ucSelected || ucSelected.size === 0) { closeUncancel(); return; }
+    await mutate(d => {
+      const item = d.find(x => x.id === id);
+      if (!item) return;
+      const rm = ucSelected;
+      item.dates = (item.dates || []).filter(ds => !rm.has(ds));
+    });
+    closeUncancel();
   });
 
   // ---------- Banner ----------
